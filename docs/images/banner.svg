@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 336" width="1200" height="336" font-family="Segoe UI, Arial, sans-serif" fill="#f0f5fc">
+  <title>Peek file previews</title>
+  <desc>Illustrated previews of a mountain landscape, a small table and a page of a document.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1">
+      <stop stop-color="#702f57"/><stop offset=".6" stop-color="#282441"/><stop offset="1" stop-color="#61417f"/>
+    </linearGradient>
+    <linearGradient id="twilight" x2="0" y2="1">
+      <stop stop-color="#735aab"/><stop offset=".7" stop-color="#ff94cf"/><stop offset="1" stop-color="#ffcc96"/>
+    </linearGradient>
+    <clipPath id="photo"><rect x="108" y="108" width="300" height="121" rx="8"/></clipPath>
+  </defs>
+  <rect width="1200" height="336" rx="24" fill="url(#sky)"/>
+  <path d="M0 230L230 0M0 277L277 0M0 324L324 0M913 336L1200 49M960 336L1200 96M1007 336L1200 143" stroke="#ff94cf" stroke-opacity=".25"/>
+  <rect x="70" y="28" width="1060" height="280" rx="20" fill="#090e17" stroke="#995f8c"/>
+  <path d="M98 64l10-11h16l10 11-10 11h-16zM112 64l4-4 4 4-4 4z" fill="none" stroke="#ff94cf" stroke-width="2.6" stroke-linejoin="round"/>
+  <text x="150" y="71" font-size="24" font-weight="600">Peek</text>
+  <text x="231" y="70" font-size="19" fill="#a9bad0">Preview</text>
+  <rect x="920" y="46" width="184" height="35" rx="8" fill="#182436"/>
+  <text x="1012" y="70" font-size="17" text-anchor="middle">Ctrl + Alt + Space</text>
+  <g fill="#111a28" stroke="#29394f">
+    <rect x="96" y="96" width="324" height="186" rx="14"/>
+    <rect x="438" y="96" width="324" height="186" rx="14"/>
+    <rect x="780" y="96" width="324" height="186" rx="14"/>
+  </g>
+  <g clip-path="url(#photo)">
+    <rect x="108" y="108" width="300" height="121" fill="url(#twilight)"/>
+    <circle cx="306" cy="171" r="36" fill="#ffe1ac"/>
+    <path d="M108 211l88-63 75 50 68-27 69 29v35H108z" fill="#674572"/>
+    <path d="M108 210l39-17 83 20 48-14 62 8 68-24v52H108z" fill="#2e2a53"/>
+  </g>
+  <rect x="450" y="108" width="300" height="121" rx="8" fill="#182436"/>
+  <path d="M450 149h300M450 189h300M622 108v121" stroke="#344760"/>
+  <g font-size="18">
+    <text x="466" y="135" fill="#ff94cf">Location</text><text x="638" y="135" fill="#ff94cf">Elevation</text>
+    <text x="466" y="175">North ridge</text><text x="638" y="175">1,640 m</text>
+    <text x="466" y="215">Pine lake</text><text x="638" y="215">910 m</text>
+  </g>
+  <rect x="843" y="108" width="198" height="121" rx="5" fill="#eff3f8"/>
+  <rect x="860" y="125" width="98" height="10" rx="3" fill="#a82d6d"/>
+  <path d="M860 150h157m-157 13h152m-152 13h114m-114 21h157m-157 13h82" stroke="#8a9cb2" stroke-width="4"/>
+  <g font-size="19" font-weight="600">
+    <text x="113" y="262">sunset.png</text><text x="455" y="262">trail.csv</text><text x="797" y="262">field-notes.pdf</text>
+  </g>
+</svg>

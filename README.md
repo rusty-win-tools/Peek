@@ -1,18 +1,74 @@
-# Peek
+<p align="center"><img src="docs/images/banner.svg" width="100%" alt="Examples of an image, a CSV table and a PDF page in Peek"></p>
+<h1 align="center">Peek</h1>
+<p align="center">Look inside a file from Explorer without launching its usual app.</p>
+<p align="center"><a href="https://github.com/rusty-win-tools/Peek/actions/workflows/windows.yml?query=branch%3Amain">Windows downloads</a> &middot; <a href="#preview-formats">Formats</a> &middot; <a href="#shortcuts">Shortcuts</a> &middot; <a href="#build-from-source">Build</a></p>
 
-Open `Peek.exe`, drop a folder or up to 256 files, or supply paths as command-line arguments. With Peek running, select files in a File Explorer tab and press **Ctrl+Alt+Space**. Use **Ctrl+O** for the picker, Left/Right to switch files, **Queue** to revisit items, **Ctrl+F** to filter rows or lines, **Ctrl+B** to collapse the rail and Esc to minimize.
+Peek is a native Rust preview window for Windows 10 and 11. Select a photo,
+spreadsheet and PDF together, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>,
+then use the arrow keys to step through them.
 
-## Preview support
+## Get Peek
 
-- JPEG, PNG, BMP, WebP, TIFF, ICO, GIF (still), SVG, DDS, TGA, HDR, QOI and PNM. Fit, zoom, or use 100% for decoded pixels. Raster previews accept up to 96 MiB and 32 MP; the displayed texture is bounded to 3072 pixels per side. SVG previews omit linked or embedded images.
-- Windows PDF pages with Page Up/Down, page selection and zoom. Protected or unsupported documents can fall back to Hex view.
-- Audio and video using the installed Windows Media Foundation codecs. Press Play or Space, seek and adjust volume in Peek. Switching views stops playback.
-- Word and PowerPoint text, OpenDocument text, the first Excel worksheet (cached values), CSV and TSV. No macros or formulas run. These are content previews, not Office layout emulation.
-- ZIP, EPUB, JAR, APK and NuGet listings without extraction. ZIP64 and oversized metadata are not expanded. Document XML is limited to 8 MiB.
-- UTF-8 and BOM-marked UTF-16, JSON formatting, source and logs. Text is limited to 2 MiB or 50,000 rows. Tables and folders show up to 5,000 entries. Hex view shows the first 128 KiB of any file.
+Sign in with repository access and open the newest successful
+[Windows build](https://github.com/rusty-win-tools/Peek/actions/workflows/windows.yml?query=branch%3Amain).
+Under **Artifacts**, choose `Peek-windows-x64.zip` for Intel or AMD, or
+`Peek-windows-arm64.zip` for Windows on Arm. Extract it and start `Peek.exe`.
 
-The queue is in memory, not a persistent history. A single preview worker processes the latest request; changing selection replaces stale pending work.
+Leave Peek running for the Explorer shortcut. You can also drop a folder or
+select up to 256 items at once. **Queue** lets you revisit a file or locate
+it in Explorer. **Details** shows the full path, size and timestamps.
+To open a particular selection from PowerShell:
 
-## Build
+```powershell
+.\Peek.exe .\sunset.png .\trail.csv .\field-notes.pdf
+```
 
-Use Windows 10/11 x64 with Media Foundation, stable Rust MSVC, Visual Studio C++ Build Tools and the Windows SDK. `.\release.ps1` checks, tests, builds and verifies `dist\Peek-windows-x64.zip`. The `ui` crate is local to this repository.
+## Preview formats
+
+| Files | What you see |
+| --- | --- |
+| JPEG, PNG, BMP, WebP, TIFF, ICO, GIF, SVG, DDS, TGA, HDR, QOI, PNM | Fit, zoom or view decoded pixels at 100%. GIF previews are still images. |
+| PDF | Pages rendered by Windows, with zoom and a page selector. |
+| Audio and video | Playback, seeking and volume using installed Windows Media Foundation codecs. |
+| DOCX, PPTX, ODT, ODS, ODP, XLSX | Document or slide text, or cached values from the first Excel sheet. No macros or formulas run. |
+| CSV, TSV, JSON, source and logs | Searchable tables or numbered text, including formatted JSON and BOM-marked UTF-16. |
+| ZIP, EPUB, JAR, APK, NuGet and folders | Entries and sizes. Archive listings do not extract files. |
+| Binary or unsupported files | **Hex view** shows the first 128 KiB. Try it if a protected document cannot be rendered. |
+
+Office previews show content rather than the exact page layout. Changing views
+stops media playback.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> | Preview the selection in File Explorer. |
+| <kbd>Ctrl</kbd> + <kbd>O</kbd> | Choose files. |
+| <kbd>Left</kbd> / <kbd>Right</kbd> | Move to the previous or next file. |
+| <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Turn PDF pages. |
+| <kbd>Ctrl</kbd> + <kbd>F</kbd> | Filter rows or lines. |
+| <kbd>Space</kbd> | Play or pause media. |
+| <kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Esc</kbd> | Toggle the sidebar / minimize Peek. |
+
+## Privacy and limits
+
+Peek keeps the queue in memory, not in a persistent file history. One worker
+loads previews, replacing pending requests as you move through the queue.
+
+Raster input is limited to 96 MiB and 32 megapixels. Display textures are at
+most 3072 pixels per side. SVG input is limited to 4 MiB and linked or embedded
+images are omitted. Text previews stop at 2 MiB or 50,000 rows; tables and
+folders show up to 5,000 entries. Document XML is limited to 8 MiB. ZIP64 and
+oversized archive metadata are not expanded.
+
+## Build from source
+
+Install [stable Rust](https://rustup.rs) with rustfmt and Clippy, Visual Studio
+C++ desktop tools, the Windows SDK and Media Foundation. Run `.\release.ps1`
+in PowerShell to check formatting, run tests and Clippy, and verify the native
+executable in `dist\Peek-windows-<arch>.zip`. The UI crate is included.
+
+For a cross-build, install the matching Rust target and MSVC libraries and pass
+`-Architecture arm64` or `-Architecture x64`. Tests are compiled but not run
+when cross-building. GitHub Actions builds and tests on native Windows x64
+and ARM64 runners after every push to `main`.
