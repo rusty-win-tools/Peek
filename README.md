@@ -1,5 +1,5 @@
 <p align="center"><img src="docs/images/banner.svg" width="100%" alt="Examples of an image, a CSV table and a PDF page in Peek"></p>
-<h1 align="center">Peek</h1>
+<h1 align="center"><img src="docs/images/icon.svg" width="40" height="40" align="middle" alt=""> Peek</h1>
 <p align="center">Look inside a file from Explorer without launching its usual app.</p>
 <p align="center"><a href="https://github.com/rusty-win-tools/Peek/actions/workflows/windows.yml?query=branch%3Amain">Windows downloads</a> &middot; <a href="#preview-formats">Formats</a> &middot; <a href="#shortcuts">Shortcuts</a> &middot; <a href="#build-from-source">Build</a></p>
 
