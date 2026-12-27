@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/banner.svg" width="100%" alt="Examples of an image, a CSV table and a PDF page in Peek"></p>
 <h1 align="center"><img src="docs/images/icon.svg" width="40" height="40" align="middle" alt=""> Peek</h1>
 <p align="center">Look inside a file from Explorer without launching its usual app.</p>
-<p align="center"><a href="https://github.com/rusty-win-tools/Peek/actions/workflows/windows.yml?query=branch%3Amain">Windows downloads</a> &middot; <a href="#preview-formats">Formats</a> &middot; <a href="#shortcuts">Shortcuts</a> &middot; <a href="#build-from-source">Build</a></p>
+<p align="center"><a href="https://github.com/rusty-win-tools/Peek/releases/latest">Windows downloads</a> &middot; <a href="#preview-formats">Formats</a> &middot; <a href="#shortcuts">Shortcuts</a> &middot; <a href="#build-from-source">Build</a></p>
 
 Peek is a native Rust preview window for Windows 10 and 11. Select a photo,
 spreadsheet and PDF together, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>,
@@ -9,10 +9,11 @@ then use the arrow keys to step through them.
 
 ## Get Peek
 
-Sign in with repository access and open the newest successful
-[Windows build](https://github.com/rusty-win-tools/Peek/actions/workflows/windows.yml?query=branch%3Amain).
-Under **Artifacts**, choose `Peek-windows-x64.zip` for Intel or AMD, or
-`Peek-windows-arm64.zip` for Windows on Arm. Extract it and start `Peek.exe`.
+Sign in with repository access and download the portable ZIP for
+[Intel or AMD (x64)](https://github.com/rusty-win-tools/Peek/releases/latest/download/Peek-windows-x64.zip)
+or [Windows on Arm (ARM64)](https://github.com/rusty-win-tools/Peek/releases/latest/download/Peek-windows-arm64.zip).
+Extract it and start `Peek.exe`. The [latest release](https://github.com/rusty-win-tools/Peek/releases/latest)
+also includes standalone executables and `SHA256SUMS.txt`.
 
 Leave Peek running for the Explorer shortcut. You can also drop a folder or
 select up to 256 items at once. **Queue** lets you revisit a file or locate
@@ -70,5 +71,7 @@ executable in `dist\Peek-windows-<arch>.zip`. The UI crate is included.
 
 For a cross-build, install the matching Rust target and MSVC libraries and pass
 `-Architecture arm64` or `-Architecture x64`. Tests are compiled but not run
-when cross-building. GitHub Actions builds and tests on native Windows x64
-and ARM64 runners after every push to `main`.
+when cross-building. GitHub Actions checks pull requests and `main` on both
+native architectures. Passing `main` builds publish a versioned GitHub Release.
+[Microsoft Store packaging and submission](https://github.com/rusty-win-tools/Peek/blob/main/store/README.md)
+use the same verified binaries.
