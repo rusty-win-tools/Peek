@@ -9,7 +9,7 @@ then use the arrow keys to step through them.
 
 ## Windows downloads
 
-Sign in to GitHub with access to this repository. Check **Settings > System > About > System type** if you're unsure which file to use.
+Choose the download that matches **Settings > System > About > System type**. No GitHub account is required.
 
 | Your PC | Installer | Portable |
 | --- | --- | --- |
@@ -20,7 +20,9 @@ Sign in to GitHub with access to this repository. Check **Settings > System > Ab
 - **Portable:** Extract the ZIP to a folder and run `Peek.exe`. No setup is required.
 
 The [latest release](https://github.com/rusty-win-tools/Peek/releases/latest) includes standalone executables and checksums.
-To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt` (portable files) or `MSI-SHA256SUMS.txt` (installers).
+To verify an MSI, ZIP or EXE, open PowerShell in your download folder and run
+`Get-FileHash .\Peek-windows-x64.msi -Algorithm SHA256`, replacing the filename with yours.
+Compare the hash with the entry for that filename in `SHA256SUMS.txt` from the same release.
 
 Leave Peek running for the Explorer shortcut. You can also drop a folder or
 select up to 256 items at once. **Queue** lets you revisit a file or locate
@@ -69,6 +71,22 @@ images are omitted. Text previews stop at 2 MiB or 50,000 rows; tables and
 folders show up to 5,000 entries. Document XML is limited to 8 MiB. ZIP64 and
 oversized archive metadata are not expanded.
 
+## Worksets and offline guide
+
+Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
+saved worksets and the built-in guide. Press Enter to open the first matching page.
+Choose **Build**, add pages in the order you use them, rearrange the steps and
+save a named workset. Reopen it under **Saved** and choose a step to go there.
+Press **Ctrl+Alt+J** again to pick up at the next step. A step changes the view;
+it never automatically runs a command. Up to 24 worksets are stored locally in
+`worksets.txt` alongside appearance settings.
+
+To reuse inputs, drop them into the app first. **Attach last drop** adds up to
+64 local paths to a draft. Saving records the paths in plain text, not the files
+or unsaved changes. Review the list and use **Open inputs in this view** to send
+it through the normal drop handler. Existing format and item limits still apply.
+Removing a workset never removes source files.
+
 ## Build from source
 
 Install [stable Rust](https://rustup.rs) with rustfmt and Clippy, Visual Studio
@@ -81,7 +99,7 @@ For a cross-build, install the matching Rust target and MSVC libraries and pass
 when cross-building. GitHub Actions checks pull requests and `main` on both
 native architectures. Passing `main` builds publish a versioned GitHub Release.
 [Microsoft Store packaging and submission](https://github.com/rusty-win-tools/Peek/blob/main/store/README.md)
-use the same verified binaries.
+are paused.
 
 ### Build the Windows installer
 

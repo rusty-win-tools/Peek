@@ -34,8 +34,8 @@ impl Peek {
         let t = self.shell.t;
         ScrollArea::vertical().show(ui,|ui|{
             p::empty(ui,t,"\u{e8b7}","Drop files or folders here","Preview locally without opening the original application. Use Ctrl+O to choose multiple files.");
-            ui.columns(2,|cols|{
-                p::panel(&mut cols[0],t,|ui|{
+            p::card_row(ui, t, 2,|cols|{
+                cols[0].scope(|ui|{
                     ui.label(p::section("From File Explorer"));
                     ui.label(if self.hotkey.is_some(){"Select files in Explorer and press Ctrl+Alt+Space."}else{"Ctrl+Alt+Space is busy. Drop files or choose Open files."});
                     p::property(ui,t,"Left / Right","Previous / next file");
@@ -43,7 +43,7 @@ impl Peek {
                     p::property(ui,t,"Ctrl+F","Filter rows or lines");
                     p::property(ui,t,"Esc","Minimize preview");
                 });
-                p::panel(&mut cols[1],t,|ui|{
+                cols[1].scope(|ui|{
                     ui.label(p::section("Preview formats"));
                     for line in ["Images, SVG and PDF pages","Audio and video with Windows codecs","Office text, sheets and slides","CSV, TSV, JSON, source code and logs","ZIP, EPUB, JAR and folder contents","Hex view for any file"]{
                         ui.label(p::small(t,line));
