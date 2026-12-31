@@ -9,7 +9,7 @@ then use the arrow keys to step through them.
 
 ## Windows downloads
 
-Sign in to GitHub with access to this repository. Check **Settings > System > About > System type** if you're unsure which file to use.
+Choose the download that matches **Settings > System > About > System type**. No GitHub account is required.
 
 | Your PC | Installer | Portable |
 | --- | --- | --- |
@@ -20,7 +20,9 @@ Sign in to GitHub with access to this repository. Check **Settings > System > Ab
 - **Portable:** Extract the ZIP to a folder and run `Peek.exe`. No setup is required.
 
 The [latest release](https://github.com/rusty-win-tools/Peek/releases/latest) includes standalone executables and checksums.
-To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt`.
+To verify an MSI, ZIP or EXE, open PowerShell in your download folder and run
+`Get-FileHash .\Peek-windows-x64.msi -Algorithm SHA256`, replacing the filename with yours.
+Compare the hash with the entry for that filename in `SHA256SUMS.txt` from the same release.
 
 Leave Peek running for the Explorer shortcut. You can also drop a folder or
 select up to 256 items at once. **Queue** lets you revisit a file or locate
@@ -97,7 +99,7 @@ For a cross-build, install the matching Rust target and MSVC libraries and pass
 when cross-building. GitHub Actions checks pull requests and `main` on both
 native architectures. Passing `main` builds publish a versioned GitHub Release.
 [Microsoft Store packaging and submission](https://github.com/rusty-win-tools/Peek/blob/main/store/README.md)
-use the same verified binaries.
+are paused.
 
 ### Build the Windows installer
 
