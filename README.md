@@ -112,8 +112,7 @@ For a self-contained build, run `.\release.ps1` from the repository root.
 It checks the Rust engine, publishes the WinUI project and verifies the ZIP
 under `dist`. The root Cargo project also contains the classic interface.
 GitHub Actions builds x64 and ARM64, checks the installers against the ZIPs,
-and publishes both formats and checksums only for the current approved PR
-merge on `main`.
+and publishes both formats and checksums only for the PR merge at the tip of `main`.
 
 ## Build from source
 
@@ -125,7 +124,7 @@ WinUI package in `dist\Peek-windows-<arch>.zip`. The UI crate is included.
 For a cross-build, install the matching Rust target and MSVC libraries and pass
 `-Architecture arm64` or `-Architecture x64`. Tests are compiled but not run
 when cross-building. GitHub Actions checks pull requests and `main` on both
-native architectures. Passing, approved PR merges to `main` publish a versioned GitHub Release.
+native architectures. Passing PR merges to `main` publish a versioned GitHub Release.
 [Microsoft Store packaging and submission](https://github.com/rusty-win-tools/Peek/blob/main/store/README.md)
 are paused.
 
