@@ -21,16 +21,20 @@ public sealed partial class MainWindow
 {
     private sealed class Surface
     {
-        public readonly TextBlock Name = Heading("Drop files or folders here");
-        public readonly TextBlock Status = Caption("Choose up to 256 local items. Files stay on this computer.");
-        public readonly TextBlock Counter = Caption("");
+        public readonly Grid Navigation = new();
+        public readonly TextBlock Name = Heading("");
+        public readonly TextBlock Status = RustyUi.Cell("", muted: true);
+        public readonly TextBlock Counter = RustyUi.Cell("", numeric: true, muted: true);
         public readonly Button Back = IconButton("\uE76B", "Previous file"), Forward = IconButton("\uE76C", "Next file");
-        public readonly TextBox Filter = new() { PlaceholderText = "Filter lines or rows", MaxLength = 240, Width = 200 };
-        public readonly TextBlock Matches = Caption("");
+        public readonly TextBox Filter = new() { PlaceholderText = "Filter lines or rows (Ctrl+F)", MaxLength = 240 };
+        public readonly TextBlock Matches = RustyUi.Cell("", numeric: true, muted: true);
         public readonly Button PreviousRows = IconButton("\uE76B", "Previous rows"), NextRows = IconButton("\uE76C", "More rows");
-        public readonly StackPanel RowBar = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
+        public readonly Grid RowBar = new();
+        public readonly ContentControl LineOptions = new();
         public int RowPage;
-        public readonly ContentControl Tools = new();
+        public bool WrapLines, HexRows;
+        public readonly ContentControl Tools = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        public readonly Border Frame = new() { Padding = new Thickness(10) };
         public readonly ContentControl Body = new()
         {
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
@@ -41,7 +45,11 @@ public sealed partial class MainWindow
     private readonly Surface normal = new(), hex = new(), info = new();
     private Surface ActiveSurface => hostIndex == 2 ? hex : normal;
     private readonly ListView queue = new();
-    private readonly TextBlock details = Text("");
+    private readonly Border queueFrame = new() { Style = StyleFor("Card"), Padding = new Thickness(8) };
+    private readonly Border details = new();
+    private readonly Panel detailActions = RustyUi.Toolbar();
+    private readonly Panel queueActions = RustyUi.Toolbar();
+    private readonly Border noQueue = RustyUi.Empty("\uE8FD", "The queue is empty", "Add local files or a folder, or drop them here. The queue is kept in memory only.");
     private readonly TextBlock queueHint = Caption("Open or drop files to start.");
     private readonly ToggleSwitch shortcut = new() { Header = "Explorer shortcut · Ctrl+Alt+Space" };
     private readonly DispatcherTimer shortcutTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -88,16 +96,29 @@ public sealed partial class MainWindow
         target.Forward.Click += (_, _) => Move(1);
         var reload = IconButton("\uE72C", "Reload selected item (F5)");
         reload.Click += (_, _) => Reload();
-        return Row(target.Back, target.Name, Strip(target.Counter, target.Forward, reload));
+        var position = Strip(target.Back, target.Counter, target.Forward);
+        position.Spacing = 4;
+        var title = new StackPanel { Spacing = 2, Children = { target.Name } };
+        if (target != info) title.Children.Add(target.Status);
+        var actions = Strip(reload);
+        if (target != info)
+        {
+            var copy = IconButton("\uE8C8", "Copy full path");
+            var inspect = IconButton("\uE946", "Show file details");
+            copy.Click += async (_, _) => await GuardAsync(CopyPath);
+            inspect.Click += (_, _) => GoTo(1);
+            actions.Children.Add(copy);
+            actions.Children.Add(inspect);
+        }
+        target.Navigation.Children.Add(Row(position, title, actions));
+        return target.Navigation;
     }
 
     private Grid Viewer(Surface target)
     {
         AutomationProperties.SetName(target.Filter, "Filter preview rows");
-        target.RowBar.Children.Add(target.Filter);
-        target.RowBar.Children.Add(target.PreviousRows);
-        target.RowBar.Children.Add(target.Matches);
-        target.RowBar.Children.Add(target.NextRows);
+        var paging = Strip(target.LineOptions, target.PreviousRows, target.Matches, target.NextRows);
+        target.RowBar.Children.Add(Row(new FontIcon { Glyph = "\uE721", FontSize = 16 }, target.Filter, paging));
         target.PreviousRows.Click += async (_, _) => await GuardAsync(() => ReadPage(target.RowPage - 1));
         target.NextRows.Click += async (_, _) => await GuardAsync(() => ReadPage(target.RowPage + 1));
         target.Filter.TextChanged += (_, _) =>
@@ -107,33 +128,30 @@ public sealed partial class MainWindow
             debounce.Stop();
             debounce.Start();
         };
-        return Stack(4, Header(target), target.Status, target.Tools, target.Loading, Card(target.Body));
+        target.Frame.Child = target.Body;
+        target.Loading.VerticalAlignment = VerticalAlignment.Top;
+        return Stack(2, Header(target), target.Tools, new Grid { Children = { target.Frame, target.Loading } });
     }
 
     private void BuildPages()
     {
         ReceivePathsAsync = inputs => Open(inputs, hostIndex == 3, hostIndex == 2, true);
-        AddPage("Preview", "\uE890", Viewer(normal), Load, Strip(ActionButton("Open files", PickFiles, true), ActionButton("Open folder", PickFolder)));
-        AddPage("Details", "\uE946", Stack(1, Header(info), Card(new ScrollViewer { Content = details })), LoadDetails, Strip(
-            ActionButton("Copy path", CopyPath), ActionButton("Show in Explorer", () => Reveal(Selected))));
+        AddPage("Preview", "\uE890", Viewer(normal), Load, RustyUi.Toolbar(ActionButton("Open files", PickFiles, true), ActionButton("Open folder", PickFolder)));
+        detailActions.Children.Add(ActionButton("Copy path", CopyPath));
+        detailActions.Children.Add(ActionButton("Show in Explorer", () => Reveal(Selected)));
+        AddPage("Details", "\uE946", Stack(1, Header(info), new ScrollViewer { Content = details }), LoadDetails, detailActions);
         AddPage("Hex view", "\uE943", Viewer(hex), Load, ActionButton("Open files", PickFiles));
         AutomationProperties.SetName(queue, "Preview queue");
         queue.DoubleTapped += (_, _) => Choose(queue.SelectedIndex);
         queue.KeyDown += (_, e) => { if (e.Key == VirtualKey.Enter) { e.Handled = true; Choose(queue.SelectedIndex); } };
-        var queueGrid = Stack(1, queueHint, Card(queue), Strip(
-            ActionButton("Preview", () => { Choose(queue.SelectedIndex); return Task.CompletedTask; }, true),
-            ActionButton("Show in Explorer", () => Reveal(queue.SelectedIndex < 0 ? null : paths[queue.SelectedIndex])),
-            ActionButton("Remove", Remove), ActionButton("Clear queue", ClearQueue)));
-        AddPage("Queue", "\uE8FD", queueGrid, ShowQueue, Strip(ActionButton("Add files", PickFiles), ActionButton("Add folder", PickFolder)));
-        var quick = new StackPanel { Spacing = 16, Children =
-        {
-            Heading("Quick look from Explorer"), shortcut,
-            Text("Enable while Peek is running, select files in the foreground File Explorer tab and press Ctrl+Alt+Space. This replaces the in-memory queue. Nothing is registered on startup."),
-            Heading("Navigate"), Text("Ctrl+O  ·  Choose files\nF5  ·  Reload\nLeft / Right  ·  Switch files\nPage Up / Down  ·  PDF pages\nCtrl+F  ·  Filter text and tables\nSpace  ·  Play or pause media\nEsc  ·  Pause and minimize"),
-            Heading("Read-only previews"), Text("Inspect text, images, PDFs, audio, video, spreadsheets, documents, archives and folders without launching their associated apps. Office content is read without running macros. Archive entries are never extracted."),
-            Heading("Limits"), Text("Select up to 256 local items. Text stops at 2 MiB or 50,000 lines. Tables and folders show up to 5,000 entries. Raster images are limited to 96 MiB and 32 MP, SVG to 4 MiB and document XML to 8 MiB. For unsupported or oversized formats open the file in Hex view to inspect the first 128 KiB."),
-        } };
-        AddPage("Quick look", "\uE897", Card(new ScrollViewer { Content = quick }), LeaveViewer);
+        queueActions.Children.Add(ActionButton("Preview", () => { Choose(queue.SelectedIndex); return Task.CompletedTask; }, true));
+        queueActions.Children.Add(ActionButton("Show in Explorer", () => Reveal(queue.SelectedIndex < 0 ? null : paths[queue.SelectedIndex])));
+        queueActions.Children.Add(ActionButton("Remove", Remove));
+        queueActions.Children.Add(ActionButton("Clear queue", ClearQueue));
+        queueFrame.Child = queue;
+        var queueGrid = Stack(1, queueHint, new Grid { Children = { queueFrame, noQueue } }, queueActions);
+        AddPage("Queue", "\uE8FD", queueGrid, ShowQueue, RustyUi.Toolbar(ActionButton("Add files", PickFiles), ActionButton("Add folder", PickFolder)));
+        AddPage("Quick look", "\uE897", QuickLook(), LeaveViewer);
         shortcut.Toggled += async (_, _) => await GuardAsync(ToggleShortcut);
         shortcutTimer.Tick += async (_, _) => await GuardAsync(CheckShortcut);
         debounce.Tick += async (_, _) => { debounce.Stop(); await GuardAsync(() => ReadPage(0)); };
@@ -169,6 +187,34 @@ public sealed partial class MainWindow
             }
             finally { wait.Complete(); }
         };
+    }
+
+    private static Grid Property(string key, string value, bool numeric = false)
+    {
+        var label = Caption(key);
+        label.TextWrapping = TextWrapping.Wrap;
+        var reading = RustyUi.Cell(value, numeric);
+        reading.TextWrapping = TextWrapping.Wrap;
+        reading.TextTrimming = TextTrimming.None;
+        reading.IsTextSelectionEnabled = true;
+        return RustyUi.Cells((label, 1), (reading, 1.65));
+    }
+
+    private ScrollViewer QuickLook()
+    {
+        var integration = Card(Stack(-1, shortcut,
+            Text("While Peek is running, select files in the foreground File Explorer tab and press Ctrl+Alt+Space. This replaces the in-memory queue. Nothing is registered on startup.")));
+        var navigation = Card(Stack(-1, Heading("Navigate"), Property("Ctrl+O", "Choose files"), Property("F5", "Reload"),
+            Property("Left / Right", "Switch files"), Property("Page Up / Down", "Switch PDF pages"),
+            Property("Ctrl+F", "Filter text and tables"), Property("Space", "Play or pause media"), Property("Esc", "Pause and minimize")));
+        var privacy = Card(Stack(-1, Heading("Read-only previews"),
+            Text("Inspect text, images, PDFs, audio, video, spreadsheets, documents, archives and folders without launching associated apps. Office macros never run. Archive entries are not extracted.")));
+        var limits = Card(Stack(-1, Heading("Preview limits"), Property("Queue", "256 local items", true),
+            Property("Text", "2 MiB or 50,000 lines", true), Property("Table or folder", "5,000 entries", true),
+            Property("Raster image", "96 MiB and 32 MP", true), Property("SVG", "4 MiB", true),
+            Property("Document XML", "8 MiB", true),
+            Text("For unsupported or oversized formats, open the file in Hex view to inspect the first 128 KiB.")));
+        return new ScrollViewer { Content = RustyUi.Pair(Stack(-1, integration, navigation), Stack(-1, privacy, limits), 660) };
     }
 
     private async void FileKey(object sender, KeyRoutedEventArgs e)
@@ -313,14 +359,23 @@ public sealed partial class MainWindow
     {
         StopViewer();
         queue.Items.Clear();
-        foreach (var path in paths)
+        for (int i = 0; i < paths.Count; i++)
         {
+            string path = paths[i];
             var name = Path.GetFileName(path);
-            var row = new ListViewItem { Content = new StackPanel { Padding = new Thickness(4, 8, 4, 8), Children =
+            var number = RustyUi.Cell($"{i + 1:N0}", numeric: true, muted: true);
+            number.Width = 32;
+            var title = RustyUi.Cell(name.Length == 0 ? path : name);
+            title.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            var item = new StackPanel { Spacing = 3, Children = { title } };
+            if (name.Length > 0) item.Children.Add(Caption(path));
+            var row = new ListViewItem
             {
-                Label(name.Length == 0 ? path : name), Caption(path)
-            } } };
-            AutomationProperties.SetName(row, path);
+                Style = StyleFor("ResultItem"),
+                Content = Row(number, item, i == index ? RustyUi.Badge("Current") : new Grid())
+            };
+            ToolTipService.SetToolTip(row, path);
+            AutomationProperties.SetName(row, $"{i + 1} of {paths.Count}, {path}{(i == index ? ", current" : "")}");
             var menu = new MenuFlyout();
             menu.Opening += (_, _) => queue.SelectedItem = row;
             var preview = new MenuFlyoutItem { Text = "Preview" };
@@ -336,7 +391,10 @@ public sealed partial class MainWindow
             queue.Items.Add(row);
         }
         queue.SelectedIndex = index;
-        queueHint.Text = paths.Count == 0 ? "Add or drop local files or folders." : $"{paths.Count} items · Double-click to preview · Stored in memory only";
+        if (queue.SelectedItem != null) queue.ScrollIntoView(queue.SelectedItem);
+        queueHint.Text = $"{paths.Count:N0} of 256 items   ·   Enter or double-click to preview   ·   In memory only";
+        queueHint.Visibility = queueFrame.Visibility = queueActions.Visibility = ShowIf(paths.Count > 0);
+        noQueue.Visibility = ShowIf(paths.Count == 0);
         return Task.CompletedTask;
     }
 
@@ -360,8 +418,8 @@ public sealed partial class MainWindow
         lastPreview = null;
         index = -1;
         await ShowQueue();
-        details.Text = "";
-        normal.Name.Text = hex.Name.Text = "Drop files or folders here";
+        details.Child = null;
+        normal.Name.Text = hex.Name.Text = "";
         await CallAsync(new { op = "clear" });
     }
 
@@ -401,17 +459,37 @@ public sealed partial class MainWindow
     {
         StopViewer();
         UpdateHeader(info);
-        details.Text = "Select a file or folder from the queue.";
-        if (Selected is not { } path) return;
+        detailActions.Visibility = ShowIf(Selected != null);
+        if (Selected is not { } path)
+        {
+            details.Child = RustyUi.Empty("\uE946", "No item selected", "Press Ctrl+O or drop files or folders here to inspect their properties.");
+            return;
+        }
+        details.Child = new ProgressRing { IsActive = true };
         int request = generation;
-        var item = await CallAsync(new { op = "info", path });
+        JsonElement item;
+        try { item = await CallAsync(new { op = "info", path }); }
+        catch (Exception error)
+        {
+            if (request == generation) details.Child = RustyUi.Empty("\uE946", "Properties unavailable", error.Message);
+            return;
+        }
         if (request != generation) return;
-        var kind = item.GetProperty("folder").GetBoolean() ? "Folder" : "File";
-        var preview = lastPreview is { } last && last.Path == path ? $"\nLast preview   {last.Summary}" : "";
-        details.Text = $"{path}\n\n{kind}{preview}\n" +
-            $"{item.GetProperty("size")}  ·  {item.GetProperty("bytes").GetInt64():N0} bytes\n\n" +
-            $"Modified   {item.GetProperty("modified")}\nCreated   {item.GetProperty("created")}\n" +
-            $"Read-only   {(item.GetProperty("readonly").GetBoolean() ? "Yes" : "No")}";
+        bool folder = item.GetProperty("folder").GetBoolean();
+        var location = new StackPanel { Spacing = 10, Children = { RustyUi.Badge(folder ? "Folder" : "File"), Text(path) } };
+        if (lastPreview is { } last && last.Path == path)
+            location.Children.Add(RustyUi.Inset(Stack(-1, Caption("Last preview"), Text(last.Summary))));
+        var properties = new StackPanel { Spacing = 10, Children =
+        {
+            Heading("Properties"),
+            Property("Entry size", item.GetProperty("size").ToString(), true),
+            Property("Bytes", $"{item.GetProperty("bytes").GetInt64():N0}", true),
+            Property("Modified", item.GetProperty("modified").ToString()),
+            Property("Created", item.GetProperty("created").ToString()),
+            Property("Read-only", item.GetProperty("readonly").GetBoolean() ? "Yes" : "No")
+        } };
+        if (folder) properties.Children.Add(Text("Entry size does not include the files in this folder."));
+        details.Child = RustyUi.Pair(Card(location), Card(properties), 650);
     }
 
     private Task LeaveViewer() { StopViewer(); return Task.CompletedTask; }
@@ -424,6 +502,7 @@ public sealed partial class MainWindow
         canFilter = false;
         normal.Body.Content = hex.Body.Content = null;
         normal.Tools.Content = hex.Tools.Content = null;
+        normal.LineOptions.Content = hex.LineOptions.Content = null;
         player?.Pause();
         player?.Dispose();
         player = null;
@@ -438,11 +517,12 @@ public sealed partial class MainWindow
 
     private void UpdateHeader(Surface target)
     {
+        target.Navigation.Visibility = ShowIf(Selected != null);
         target.Back.IsEnabled = index > 0;
         target.Forward.IsEnabled = index + 1 < paths.Count;
         target.Counter.Text = paths.Count > 0 ? $"{index + 1} / {paths.Count}" : "";
         string name = Path.GetFileName(Selected) ?? "";
-        target.Name.Text = name.Length == 0 ? Selected ?? "Drop files or folders here" : name;
+        target.Name.Text = name.Length == 0 ? Selected ?? "" : name;
         ToolTipService.SetToolTip(target.Name, Selected);
     }
 
@@ -453,16 +533,21 @@ public sealed partial class MainWindow
         int request = generation;
         target.Filter.Text = "";
         UpdateHeader(target);
+        target.Frame.Style = Selected == null ? null : StyleFor("Card");
         target.Loading.Visibility = Visibility.Collapsed;
         if (Selected is not { } path)
         {
-            target.Name.Text = "Drop files or folders here";
-            target.Status.Text = "Use Ctrl+O to choose files. Enable the Explorer shortcut in Quick look.";
-            target.Body.Content = new StackPanel
+            var prompt = target == hex
+                ? RustyUi.Empty("\uE943", "Choose a file to inspect", "Open or drop a local file to read the first 128 KiB as hexadecimal and ASCII.")
+                : RustyUi.Empty("\uE890", "Drop files or folders here", "Choose local files with Ctrl+O or drop up to 256 items here. Preview images, PDFs, media, archives, tables and text without launching another app.");
+            var actions = RustyUi.Toolbar(ActionButton("Choose files", PickFiles, true));
+            if (target == normal)
             {
-                Spacing = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Children = { new FontIcon { Glyph = "\uE890", FontSize = 48 }, Heading("Preview without launching"),
-                    Caption("Images, PDF, documents, media, archives and text"), ActionButton("Choose files", PickFiles, true) }
+                actions.Children.Add(ActionButton("Explorer shortcut", () => { GoTo(4); return Task.CompletedTask; }));
+            }
+            target.Body.Content = new ScrollViewer
+            {
+                Content = Stack(-1, prompt, actions), VerticalAlignment = VerticalAlignment.Center, MaxWidth = 520
             };
             return;
         }
@@ -491,6 +576,7 @@ public sealed partial class MainWindow
             {
                 case "rows":
                     canFilter = true;
+                    target.HexRows = target == hex || data.GetProperty("summary").GetString() == "Binary · Hexadecimal";
                     RenderRows(data.GetProperty("view"));
                     break;
                 case "image":
@@ -514,10 +600,11 @@ public sealed partial class MainWindow
         {
             if (generation != request) return;
             lastPreview = null;
-            target.Status.Text = "Cannot preview this item.";
-            var panel = new StackPanel { Spacing = 12, Children = { Text(error.Message) } };
+            target.Frame.Style = null;
+            target.Status.Text = "Reload with F5 or choose another item.";
+            var panel = new StackPanel { Spacing = 12, Children = { RustyUi.Empty("\uE7BA", "Preview unavailable", error.Message) } };
             if (target != hex) panel.Children.Add(ActionButton("Try hex view", () => { GoTo(2); return Task.CompletedTask; }));
-            target.Body.Content = panel;
+            target.Body.Content = new ScrollViewer { Content = panel };
         }
         finally { if (generation == request) target.Loading.Visibility = Visibility.Collapsed; }
     }
